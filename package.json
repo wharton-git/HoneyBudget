@@ -13,7 +13,7 @@
     "build.preview": "vite build --ssr src/entry.preview.tsx",
     "build.server": "vite build -c adapters/cloudflare-pages/vite.config.ts",
     "build.types": "tsc --incremental --noEmit",
-    "build:node": "vite build && vite build -c adapters/node-server/vite.config.ts",
+    "build:node": "vite build && vite build -c adapters/node-server/vite.config.ts && node scripts/generate-sw.mjs",
     "dev": "vite --mode ssr",
     "dev.debug": "node --inspect-brk ./node_modules/vite/bin/vite.js --mode ssr --force",
     "fmt": "prettier --write .",
@@ -30,6 +30,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.117.3",
     "dexie": "^4.0.11",
+    "pg": "^8.23.1",
     "undici": "^8.11.2"
   },
   "devDependencies": {
@@ -38,6 +39,7 @@
     "@eslint/js": "^9",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "20.19.0",
+    "@types/pg": "^8.23.1",
     "eslint": "9.32.0",
     "eslint-plugin-qwik": "^1.20.2",
     "globals": "16.4.0",

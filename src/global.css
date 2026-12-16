@@ -4,13 +4,65 @@
   :root {
     --honey-primary: #f59e0b;
     --honey-light: #fef3c7;
-    --honey-warm: #fffdf5;
+    --honey-warm: #fffdf7;
+    --surface-page: #fffdf7;
+    --surface-card: #ffffff;
+    --surface-soft: #fef8e8;
+    --text-primary: #3b230e;
+    --text-secondary: #5c4938;
+    --border-control: #8c735b;
+    --focus-ring: #92400e;
   }
-  
+
+  html {
+    scroll-padding-block-start: 5rem;
+    scroll-padding-block-end: 6rem;
+  }
+
   body {
-    background-color: #fffdf7;
-    color: #374151;
+    background-color: var(--surface-page);
+    color: var(--text-primary);
     font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0.75rem;
+  z-index: 100;
+  background: #92400e;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.875rem;
+  padding: 0.625rem 1rem;
+  border-radius: 9999px;
+  text-decoration: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.skip-link:focus {
+  left: 0.75rem;
+}
+
+dialog::backdrop {
+  background: rgba(69, 26, 3, 0.45);
+  backdrop-filter: blur(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

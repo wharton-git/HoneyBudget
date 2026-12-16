@@ -344,37 +344,50 @@ export default component$(() => {
           <div class="w-8 h-8 rounded-2xl bg-amber-200 text-amber-950 flex items-center justify-center shadow-2xs">
             <SvgIcon name={isEditing ? 'edit' : 'plus'} size={16} />
           </div>
-          <h2 class="text-lg font-black text-amber-950">
+          <h1 class="text-lg font-extrabold text-amber-950">
             {isEditing ? t(lang, 'tx.edit') : t(lang, 'tx.new')}
-          </h2>
+          </h1>
         </div>
       </div>
 
       {/* Main Form Card */}
-      <div class="bg-white rounded-3xl border-2 border-amber-200/80 shadow-sm p-5 sm:p-7 space-y-6">
+      <form
+        noValidate
+        preventdefault:submit
+        onSubmit$={handleSubmit$}
+        class="bg-white rounded-3xl border border-amber-200/80 shadow-[0_4px_20px_rgba(120,53,15,0.05)] p-5 sm:p-7 space-y-6"
+      >
         {/* Error notification if any */}
         {state.errorMessage && (
-          <div class="p-3 bg-rose-50 border border-rose-200 rounded-2xl text-xs font-bold text-rose-800 flex items-center gap-2">
-            <SvgIcon name="info" size={16} class="text-rose-600 shrink-0" />
+          <div
+            role="alert"
+            class="p-3.5 bg-rose-50 border border-rose-300 rounded-2xl text-xs font-bold text-rose-950 flex items-center gap-2"
+          >
+            <SvgIcon name="info" size={16} class="text-rose-700 shrink-0" />
             <span>{state.errorMessage}</span>
           </div>
         )}
 
         {/* 1. Type Selector Pills */}
         <div>
-          <label class="block text-xs font-bold text-amber-900 mb-2">
+          <span class="block text-xs font-bold text-amber-950 mb-2">
             {t(lang, 'tx.type')}
-          </label>
+          </span>
           <div class="grid grid-cols-3 gap-2 p-1.5 bg-amber-50 rounded-2xl border border-amber-200">
             <button
               type="button"
+              aria-pressed={state.type === 'expense'}
               onClick$={() => {
                 state.type = 'expense';
+                const valid = state.categories.filter((c) => c.type === 'expense');
+                if (valid.length > 0 && !valid.some((c) => c.id === state.categoryId)) {
+                  state.categoryId = valid[0].id!;
+                }
               }}
-              class={`py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              class={`min-h-11 py-2.5 text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                 state.type === 'expense'
-                  ? 'bg-rose-500 text-white shadow-xs font-black'
-                  : 'text-amber-900 hover:bg-amber-100/60'
+                  ? 'bg-rose-700 text-white shadow-xs font-extrabold'
+                  : 'text-amber-950 hover:bg-amber-100/70'
               }`}
             >
               <SvgIcon name="arrow-down" size={14} />
@@ -383,14 +396,19 @@ export default component$(() => {
 
             <button
               type="button"
+              aria-pressed={state.type === 'income'}
               onClick$={() => {
                 state.type = 'income';
                 state.isGroup = false;
+                const valid = state.categories.filter((c) => c.type === 'income');
+                if (valid.length > 0 && !valid.some((c) => c.id === state.categoryId)) {
+                  state.categoryId = valid[0].id!;
+                }
               }}
-              class={`py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              class={`min-h-11 py-2.5 text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                 state.type === 'income'
-                  ? 'bg-emerald-500 text-white shadow-xs font-black'
-                  : 'text-amber-900 hover:bg-amber-100/60'
+                  ? 'bg-emerald-700 text-white shadow-xs font-extrabold'
+                  : 'text-amber-950 hover:bg-amber-100/70'
               }`}
             >
               <SvgIcon name="arrow-up" size={14} />
@@ -399,6 +417,7 @@ export default component$(() => {
 
             <button
               type="button"
+              aria-pressed={state.type === 'transfer'}
               onClick$={() => {
                 state.type = 'transfer';
                 state.isGroup = false;
@@ -412,10 +431,10 @@ export default component$(() => {
                   state.errorMessage = '';
                 }
               }}
-              class={`py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              class={`min-h-11 py-2.5 text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                 state.type === 'transfer'
-                  ? 'bg-sky-500 text-white shadow-xs font-black'
-                  : 'text-amber-900 hover:bg-amber-100/60'
+                  ? 'bg-sky-700 text-white shadow-xs font-extrabold'
+                  : 'text-amber-950 hover:bg-amber-100/70'
               }`}
             >
               <SvgIcon name="swap" size={14} />
@@ -709,21 +728,39 @@ export default component$(() => {
               </select>
             </div>
           ) : (
-            <div>
-              <label class="block text-xs font-bold text-amber-900 mb-1.5">
+            <div class="sm:col-span-2">
+              <span class="block text-xs font-bold text-amber-950 mb-2">
                 {t(lang, 'tx.category')}
-              </label>
-              <select
-                value={state.categoryId}
-                onChange$={(e: any) => (state.categoryId = parseInt(e.target.value, 10))}
-                class="w-full text-sm font-semibold text-slate-800 px-3.5 py-3 rounded-2xl border-2 border-amber-200 focus:border-amber-400 focus:outline-none bg-white cursor-pointer"
-              >
-                {state.categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {t(lang, c.nameKey as any) || c.nameKey}
-                  </option>
-                ))}
-              </select>
+              </span>
+              <div class="flex flex-wrap gap-2">
+                {state.categories
+                  .filter((c) => c.type === (state.type === 'income' ? 'income' : 'expense'))
+                  .map((c) => {
+                    const selected = state.categoryId === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick$={() => (state.categoryId = c.id!)}
+                        class={`min-h-11 px-3 py-2 rounded-2xl border text-xs font-bold flex items-center gap-2 transition-colors cursor-pointer ${
+                          selected
+                            ? 'bg-amber-100 border-amber-600 text-amber-950 shadow-xs'
+                            : 'bg-white border-amber-200 text-[#5C4938] hover:bg-amber-50'
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="w-6 h-6 rounded-lg flex items-center justify-center text-[#3B230E]"
+                          style={{ backgroundColor: `${c.color}28` }}
+                        >
+                          <SvgIcon name={c.iconSvg} size={13} />
+                        </span>
+                        <span>{t(lang, c.nameKey as any) || c.nameKey}</span>
+                      </button>
+                    );
+                  })}
+              </div>
             </div>
           )}
         </div>
@@ -846,22 +883,21 @@ export default component$(() => {
         <div class="flex items-center justify-end gap-3 pt-4 border-t border-amber-100">
           <a
             href="/transactions/"
-            class="px-5 py-2.5 text-xs font-bold rounded-2xl text-amber-800 hover:bg-amber-100 transition-colors"
+            class="min-h-11 inline-flex items-center px-5 py-2.5 text-xs font-bold rounded-2xl text-amber-950 hover:bg-amber-100 transition-colors"
           >
             {t(lang, 'common.cancel')}
           </a>
 
           <button
-            type="button"
-            onClick$={handleSubmit$}
+            type="submit"
             disabled={state.loading}
-            class="px-6 py-3 text-xs font-black rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 shadow-md active:scale-95 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+            class="min-h-11 px-6 py-3 text-xs font-extrabold rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 shadow-sm transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50"
           >
             <SvgIcon name="check" size={16} />
             <span>{t(lang, 'common.save')}</span>
           </button>
         </div>
-      </div>
+      </form>
     </div>
   );
 });

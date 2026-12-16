@@ -254,17 +254,17 @@ export default component$(() => {
       <div class="bg-white rounded-3xl p-5 border-2 border-amber-100 shadow-xs space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 class="text-xl font-black text-amber-950 flex items-center gap-2">
-              <SvgIcon name="bar-chart" size={24} class="text-amber-500 stroke-[2.5]" />
+            <h1 class="text-xl font-extrabold text-amber-950 flex items-center gap-2">
+              <SvgIcon name="bar-chart" size={24} class="text-amber-700" />
               <span>{t(lang, 'reports.title')}</span>
-            </h2>
-            <p class="text-xs font-semibold text-slate-500 mt-0.5">
+            </h1>
+            <p class="text-xs font-semibold text-[#5C4938] mt-0.5">
               {t(lang, 'reports.subtitle')}
             </p>
           </div>
 
           {/* Month Pill Selector */}
-          <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
             {state.availableMonths.map((m) => {
               const isSelected = m === state.selectedMonth;
               const [y, mon] = m.split('-');
@@ -278,13 +278,14 @@ export default component$(() => {
                 <button
                   key={m}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick$={() => {
                     state.selectedMonth = m;
                   }}
-                  class={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  class={`min-h-11 px-3.5 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                     isSelected
-                      ? 'bg-amber-400 text-amber-950 shadow-xs scale-105'
-                      : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'
+                      ? 'bg-amber-400 text-amber-950 shadow-xs'
+                      : 'bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300'
                   }`}
                 >
                   {label}
@@ -298,89 +299,89 @@ export default component$(() => {
       {/* KPI Cards */}
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
         {/* Income Card */}
-        <div class="bg-white rounded-3xl p-4 border-2 border-emerald-100 shadow-xs space-y-1">
-          <div class="flex items-center justify-between text-xs font-bold text-emerald-800">
+        <div class="bg-white rounded-3xl p-4 border border-emerald-200 shadow-xs space-y-1">
+          <div class="flex items-center justify-between text-xs font-bold text-emerald-900">
             <span>{t(lang, 'reports.income')}</span>
-            <div class="w-7 h-7 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600">
+            <div class="w-7 h-7 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-800">
               <SvgIcon name="arrow-up" size={16} />
             </div>
           </div>
-          <div class="text-lg sm:text-xl font-black text-emerald-950 truncate">
+          <div class="text-lg sm:text-xl font-extrabold text-emerald-950 truncate tabular-nums">
             {formatMoney(state.currentIncome, state.baseCurrency, lang === 'en' ? 'en-US' : 'fr-FR')}
           </div>
-          <div class="text-[10px] font-semibold text-emerald-600">
+          <div class="text-xs font-semibold text-emerald-800 tabular-nums">
             {state.selectedMonth}
           </div>
         </div>
 
         {/* Expense Card */}
-        <div class="bg-white rounded-3xl p-4 border-2 border-rose-100 shadow-xs space-y-1">
-          <div class="flex items-center justify-between text-xs font-bold text-rose-800">
+        <div class="bg-white rounded-3xl p-4 border border-rose-200 shadow-xs space-y-1">
+          <div class="flex items-center justify-between text-xs font-bold text-rose-900">
             <span>{t(lang, 'reports.expense')}</span>
-            <div class="w-7 h-7 rounded-xl bg-rose-50 flex items-center justify-center text-rose-600">
+            <div class="w-7 h-7 rounded-xl bg-rose-100 flex items-center justify-center text-rose-800">
               <SvgIcon name="arrow-down" size={16} />
             </div>
           </div>
-          <div class="text-lg sm:text-xl font-black text-rose-950 truncate">
+          <div class="text-lg sm:text-xl font-extrabold text-rose-950 truncate tabular-nums">
             {formatMoney(state.currentExpense, state.baseCurrency, lang === 'en' ? 'en-US' : 'fr-FR')}
           </div>
-          <div class="text-[10px] font-semibold text-rose-600 flex items-center justify-between gap-1 flex-wrap">
+          <div class="text-xs font-semibold text-rose-800 flex items-center justify-between gap-1 flex-wrap tabular-nums">
             <span>{state.txCount} {t(lang, 'reports.operations_count').toLowerCase()}</span>
             {state.currentFees > 0 && (
-              <span class="text-amber-900 font-bold bg-amber-100 px-1.5 py-0.2 rounded-md text-[9px]">
-                dont {formatMoney(state.currentFees, state.baseCurrency, lang === 'en' ? 'en-US' : 'fr-FR')} de frais
+              <span class="text-amber-950 font-bold bg-amber-100 px-1.5 py-0.5 rounded-md text-xs">
+                + {t(lang, 'tx.fees_badge')} : {formatMoney(state.currentFees, state.baseCurrency, lang === 'en' ? 'en-US' : 'fr-FR')}
               </span>
             )}
           </div>
         </div>
 
         {/* Net Savings Card */}
-        <div class="bg-white rounded-3xl p-4 border-2 border-amber-100 shadow-xs space-y-1">
-          <div class="flex items-center justify-between text-xs font-bold text-amber-800">
+        <div class="bg-white rounded-3xl p-4 border border-amber-200 shadow-xs space-y-1">
+          <div class="flex items-center justify-between text-xs font-bold text-amber-950">
             <span>{t(lang, 'reports.savings')}</span>
-            <div class="w-7 h-7 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600">
+            <div class="w-7 h-7 rounded-xl bg-amber-100 flex items-center justify-center text-amber-800">
               <SvgIcon name="piggy" size={16} />
             </div>
           </div>
           <div
-            class={`text-lg sm:text-xl font-black truncate ${
-              state.currentSavings >= 0 ? 'text-amber-950' : 'text-rose-700'
+            class={`text-lg sm:text-xl font-extrabold truncate tabular-nums ${
+              state.currentSavings >= 0 ? 'text-amber-950' : 'text-rose-800'
             }`}
           >
             {formatMoney(state.currentSavings, state.baseCurrency, lang === 'en' ? 'en-US' : 'fr-FR')}
           </div>
-          <div class="text-[10px] font-semibold text-amber-700">
+          <div class="text-xs font-semibold text-amber-900 tabular-nums">
             {t(lang, 'reports.savings_rate')} : {state.savingsRate}%
           </div>
         </div>
 
         {/* Daily Average Card */}
-        <div class="bg-white rounded-3xl p-4 border-2 border-sky-100 shadow-xs space-y-1">
-          <div class="flex items-center justify-between text-xs font-bold text-sky-800">
+        <div class="bg-white rounded-3xl p-4 border border-sky-200 shadow-xs space-y-1">
+          <div class="flex items-center justify-between text-xs font-bold text-sky-900">
             <span>{t(lang, 'reports.daily_average')}</span>
-            <div class="w-7 h-7 rounded-xl bg-sky-50 flex items-center justify-center text-sky-600">
+            <div class="w-7 h-7 rounded-xl bg-sky-100 flex items-center justify-center text-sky-800">
               <SvgIcon name="calendar" size={16} />
             </div>
           </div>
-          <div class="text-lg sm:text-xl font-black text-sky-950 truncate">
+          <div class="text-lg sm:text-xl font-extrabold text-sky-950 truncate tabular-nums">
             {formatMoney(state.avgDailyExpense, state.baseCurrency, lang === 'en' ? 'en-US' : 'fr-FR')}
           </div>
-          <div class="text-[10px] font-semibold text-sky-600">
+          <div class="text-xs font-semibold text-sky-800">
             {t(lang, 'reports.all_months')}
           </div>
         </div>
       </div>
 
       {/* Mascot Insight Message */}
-      <div class="bg-amber-50/90 rounded-3xl p-4 border-2 border-amber-200/80 flex items-center gap-4 shadow-xs">
-        <HoneyMascotSvg size={54} class="shrink-0" />
+      <div class="bg-amber-50/90 rounded-3xl p-4 border border-amber-200 flex items-center gap-4 shadow-xs">
+        <HoneyMascotSvg size={54} decorative class="shrink-0" />
         <div class="text-xs font-medium text-amber-950 space-y-0.5">
-          <div class="font-black text-sm text-amber-900">
+          <div class="font-extrabold text-sm text-amber-950">
             {state.currentSavings >= 0
-              ? (lang === 'fr' ? 'Bilan positif pour ce mois !' : 'Positive balance this month!')
-              : (lang === 'fr' ? 'Attention au budget ce mois-ci' : 'Watch your budget this month')}
+              ? t(lang, 'reports.positive_balance')
+              : t(lang, 'reports.budget_warning')}
           </div>
-          <p class="leading-relaxed text-amber-800/90">
+          <p class="leading-relaxed text-[#5C4938]">
             {state.currentSavings >= 0
               ? t(lang, 'reports.mascot_tip_positive')
               : t(lang, 'reports.mascot_tip_deficit')}
@@ -389,14 +390,14 @@ export default component$(() => {
       </div>
 
       {/* Diagram 1: Multi-Month Evolution Bar Chart */}
-      <div class="bg-white rounded-3xl p-5 border-2 border-amber-100 shadow-xs space-y-4">
+      <div class="bg-white rounded-3xl p-5 border border-amber-200/80 shadow-xs space-y-4">
         <div class="flex items-center justify-between">
           <div>
-            <h3 class="text-base font-black text-amber-950 flex items-center gap-2">
-              <SvgIcon name="bar-chart" size={18} class="text-amber-600" />
+            <h2 class="text-base font-extrabold text-amber-950 flex items-center gap-2">
+              <SvgIcon name="bar-chart" size={18} class="text-amber-700" />
               <span>{t(lang, 'reports.monthly_evolution')}</span>
-            </h3>
-            <p class="text-[11px] font-semibold text-slate-400">
+            </h2>
+            <p class="text-xs font-semibold text-[#5C4938]">
               {t(lang, 'reports.income_vs_expense')}
             </p>
           </div>
@@ -434,6 +435,7 @@ export default component$(() => {
             return (
               <div class="overflow-x-auto pb-2">
                 <svg
+                  aria-hidden="true"
                   viewBox={`0 0 ${Math.max(totalWidth, 320)} ${chartHeight + 40}`}
                   class="w-full h-48 select-none"
                 >
@@ -547,7 +549,7 @@ export default component$(() => {
 
                   return (
                     <div class="relative w-44 h-44 flex items-center justify-center">
-                      <svg class="w-full h-full -rotate-90" viewBox="0 0 160 160">
+                      <svg aria-hidden="true" class="w-full h-full -rotate-90" viewBox="0 0 160 160">
                         {/* Background ring */}
                         <circle
                           cx="80"
@@ -584,10 +586,10 @@ export default component$(() => {
 
                       {/* Center Content */}
                       <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-4">
-                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                        <span class="text-xs font-bold text-[#5C4938] uppercase tracking-wider">
                           {t(lang, 'reports.expense')}
                         </span>
-                        <span class="text-sm font-black text-amber-950 truncate max-w-[110px]">
+                        <span class="text-sm font-extrabold text-amber-950 truncate max-w-[110px] tabular-nums">
                           {formatMoney(state.currentExpense, state.baseCurrency, lang === 'en' ? 'en-US' : 'fr-FR')}
                         </span>
                       </div>
@@ -603,20 +605,21 @@ export default component$(() => {
                     <div class="flex items-center justify-between text-xs">
                       <div class="flex items-center gap-2">
                         <div
-                          class="w-6 h-6 rounded-lg flex items-center justify-center text-white shrink-0"
-                          style={{ backgroundColor: item.category.color }}
+                          aria-hidden="true"
+                          class="w-6 h-6 rounded-lg flex items-center justify-center text-[#3B230E] shrink-0"
+                          style={{ backgroundColor: `${item.category.color}28` }}
                         >
                           <SvgIcon name={item.category.iconSvg} size={13} />
                         </div>
                         <span class="font-bold text-amber-950 truncate max-w-[130px] sm:max-w-[180px]">
-                          {item.category.nameKey}
+                          {t(lang, item.category.nameKey as any) || item.category.nameKey}
                         </span>
                       </div>
-                      <div class="flex items-center gap-2">
-                        <span class="text-[11px] font-bold text-slate-400">
+                      <div class="flex items-center gap-2 tabular-nums">
+                        <span class="text-xs font-bold text-[#5C4938]">
                           {item.percentage}%
                         </span>
-                        <span class="font-black text-amber-950">
+                        <span class="font-extrabold text-amber-950">
                           {formatMoney(item.amount, state.baseCurrency, lang === 'en' ? 'en-US' : 'fr-FR')}
                         </span>
                       </div>
@@ -667,6 +670,7 @@ export default component$(() => {
                 return (
                   <div class="overflow-x-auto pb-2">
                     <svg
+                      aria-hidden="true"
                       viewBox={`0 0 ${totalW} ${chartH + 35}`}
                       class="w-full h-44 select-none"
                     >
@@ -753,31 +757,32 @@ export default component$(() => {
             >
               <div class="flex items-center gap-2.5">
                 <div
-                  class="w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0 shadow-xs"
-                  style={{ backgroundColor: flow.account.color }}
+                  aria-hidden="true"
+                  class="w-9 h-9 rounded-xl flex items-center justify-center text-[#3B230E] border border-amber-200 shrink-0"
+                  style={{ backgroundColor: `${flow.account.color}28` }}
                 >
                   <SvgIcon name={flow.account.iconSvg} size={16} />
                 </div>
                 <div class="truncate">
-                  <div class="font-black text-xs text-amber-950 truncate">
+                  <div class="font-bold text-xs text-amber-950 truncate">
                     {flow.account.name}
                   </div>
-                  <div class="text-[10px] font-bold text-slate-500">
+                  <div class="text-xs font-semibold text-[#5C4938]">
                     {flow.account.currencyCode}
                   </div>
                 </div>
               </div>
 
-              <div class="grid grid-cols-2 gap-2 pt-1 border-t border-amber-200/40 text-[11px]">
+              <div class="grid grid-cols-2 gap-2 pt-1 border-t border-amber-200/40 text-xs tabular-nums">
                 <div>
-                  <span class="text-emerald-700 font-bold block">{t(lang, 'reports.income')}</span>
-                  <span class="font-black text-emerald-950">
+                  <span class="text-emerald-800 font-bold block">{t(lang, 'reports.income')}</span>
+                  <span class="font-extrabold text-emerald-950">
                     +{formatMoney(flow.income, state.baseCurrency, lang === 'en' ? 'en-US' : 'fr-FR')}
                   </span>
                 </div>
                 <div>
-                  <span class="text-rose-700 font-bold block">{t(lang, 'reports.expense')}</span>
-                  <span class="font-black text-rose-950">
+                  <span class="text-rose-800 font-bold block">{t(lang, 'reports.expense')}</span>
+                  <span class="font-extrabold text-rose-950">
                     -{formatMoney(flow.expense, state.baseCurrency, lang === 'en' ? 'en-US' : 'fr-FR')}
                   </span>
                 </div>

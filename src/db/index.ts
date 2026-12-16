@@ -10,6 +10,8 @@ export type AccountType =
 
 export interface Account {
   id?: number;
+  syncId?: string;
+  updatedAt?: string;
   name: string;
   type: AccountType;
   types?: AccountType[];
@@ -44,9 +46,25 @@ export const isCashOnlyAccount = (account?: Account | null): boolean => {
 
 export interface Category {
   id?: number;
+  syncId?: string;
+  updatedAt?: string;
   nameKey: string;
   type: 'expense' | 'income';
   budgetLimit: number;
+  color: string;
+  iconSvg: string;
+}
+
+export interface Budget {
+  id?: number;
+  syncId?: string;
+  updatedAt?: string;
+  name: string;
+  amount: number;
+  period: 'monthly' | 'custom';
+  startDate?: string; // YYYY-MM-DD
+  endDate?: string; // YYYY-MM-DD
+  categoryIds: number[];
   color: string;
   iconSvg: string;
 }
@@ -60,6 +78,8 @@ export interface GroupItem {
 
 export interface Transaction {
   id?: number;
+  syncId?: string;
+  updatedAt?: string;
   accountId: number;
   amount: number; // always positive in storage; type tells if it's expense/income/transfer
   fee?: number; // frais de transaction pour les comptes hors espèces (ex: mobile money, banques)
@@ -94,6 +114,7 @@ export interface AppSettingsRecord {
 export class HoneyBudgetDatabase extends Dexie {
   accounts!: Table<Account, number>;
   categories!: Table<Category, number>;
+  budgets!: Table<Budget, number>;
   transactions!: Table<Transaction, number>;
   currencies!: Table<CurrencyRecord, string>;
   settings!: Table<AppSettingsRecord, string>;
@@ -107,6 +128,68 @@ export class HoneyBudgetDatabase extends Dexie {
       currencies: 'code',
       settings: 'id',
     });
+
+    this.version(2).stores({
+      accounts: '++id, name, type, currencyCode',
+      categories: '++id, nameKey, type',
+      budgets: '++id, name, period',
+      transactions: '++id, accountId, date, categoryId, type',
+      currencies: 'code',
+      settings: 'id',
+    });
+
+    const markDirty = () => {
+      if (typeof window !== 'undefined' && !(window as any).__hbPulling) {
+        localStorage.setItem('honeybudget_pending_sync', '1');
+        window.dispatchEvent(new CustomEvent('honey_sync_status_changed'));
+      }
+    };
+
+    const recordDeletion = (table: string, primKey: unknown, obj: any) => {
+      if (typeof window !== 'undefined' && !(window as any).__hbPulling) {
+        try {
+          const raw = localStorage.getItem('honeybudget_deletions');
+          const list = raw ? (JSON.parse(raw) as any[]) : [];
+          list.push({
+            table,
+            client_id: Number(primKey),
+            sync_id: obj?.syncId || null,
+          });
+          localStorage.setItem('honeybudget_deletions', JSON.stringify(list));
+        } catch {
+          // ignore storage parse issues
+        }
+        markDirty();
+      }
+    };
+
+    const attachHooks = (tbl: Table<any, any>, tableName: string) => {
+      tbl.hook('creating', (_primKey, obj) => {
+        if (typeof window !== 'undefined' && !(window as any).__hbPulling) {
+          if (!obj.syncId && typeof crypto !== 'undefined' && crypto.randomUUID) {
+            obj.syncId = crypto.randomUUID();
+          }
+          obj.updatedAt = new Date().toISOString();
+          markDirty();
+        }
+      });
+      tbl.hook('updating', (modifications: any) => {
+        if (typeof window !== 'undefined' && !(window as any).__hbPulling) {
+          markDirty();
+          return { ...modifications, updatedAt: new Date().toISOString() };
+        }
+      });
+      tbl.hook('deleting', (primKey, obj) => {
+        recordDeletion(tableName, primKey, obj);
+      });
+    };
+
+    attachHooks(this.accounts, 'accounts');
+    attachHooks(this.categories, 'categories');
+    attachHooks(this.budgets, 'budgets');
+    attachHooks(this.transactions, 'transactions');
+    this.settings.hook('creating', () => markDirty());
+    this.settings.hook('updating', () => markDirty());
   }
 }
 

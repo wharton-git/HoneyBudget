@@ -38,6 +38,9 @@ export const useI18n = () => {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem('honey_lang', newLang);
     }
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = newLang;
+    }
   });
 
   return {

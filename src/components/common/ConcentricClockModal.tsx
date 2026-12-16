@@ -171,27 +171,71 @@ export const ConcentricClockModal = component$<ConcentricClockModalProps>(({
   });
 
   return (
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-amber-950/45 backdrop-blur-xs animate-in fade-in">
-      <div class="bg-white rounded-3xl border-2 border-amber-200 shadow-2xl max-w-sm w-full p-5 sm:p-6 space-y-4">
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-amber-950/45 backdrop-blur-xs"
+      onKeyDown$={(e: KeyboardEvent) => {
+        if (e.key === 'Escape') onClose$();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="clock-modal-title"
+        class="bg-white rounded-3xl border border-amber-300 shadow-2xl max-w-sm w-full max-h-[90dvh] overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-4"
+      >
         {/* Header - Simple & Clean */}
         <div class="flex items-center justify-between pb-2 border-b border-amber-100">
           <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-2xl bg-amber-100 text-amber-900 flex items-center justify-center shadow-2xs">
+            <div class="w-9 h-9 rounded-2xl bg-amber-100 text-amber-950 flex items-center justify-center">
               <SvgIcon name="clock" size={18} />
             </div>
-            <h3 class="text-base font-black text-amber-950">
+            <h2 id="clock-modal-title" class="text-base font-extrabold text-amber-950">
               {t(lang, 'time.hour')}
-            </h3>
+            </h2>
           </div>
 
           <button
             type="button"
+            aria-label={t(lang, 'common.cancel')}
             onClick$={onClose$}
-            class="p-2 rounded-full hover:bg-amber-100 text-amber-800 transition-colors cursor-pointer"
+            class="min-h-11 min-w-11 flex items-center justify-center rounded-full hover:bg-amber-100 text-amber-950 transition-colors cursor-pointer"
             title={t(lang, 'common.cancel')}
           >
             <SvgIcon name="x" size={18} />
           </button>
+        </div>
+
+        {/* Native accessible time input for keyboard & screen-reader users */}
+        <div>
+          <label for="clock-native-time" class="block text-xs font-bold text-amber-950 mb-1">
+            {t(lang, 'time.operation_time')}
+          </label>
+          <input
+            id="clock-native-time"
+            type="time"
+            value={`${String(
+              state.period === 'PM'
+                ? state.hour12 === 12
+                  ? 12
+                  : state.hour12 + 12
+                : state.hour12 === 12
+                ? 0
+                : state.hour12
+            ).padStart(2, '0')}:${String(state.minute).padStart(2, '0')}`}
+            onInput$={(e: any) => {
+              const parts = String(e.target.value || '').split(':');
+              if (parts.length === 2) {
+                const h24 = parseInt(parts[0], 10);
+                const min = parseInt(parts[1], 10);
+                if (!isNaN(h24) && !isNaN(min)) {
+                  state.period = h24 >= 12 ? 'PM' : 'AM';
+                  state.hour12 = h24 % 12 || 12;
+                  state.minute = min;
+                }
+              }
+            }}
+            class="w-full min-h-11 text-base sm:text-sm font-bold text-[#3B230E] tabular-nums px-3.5 py-2 rounded-2xl border border-[#8C735B] bg-white"
+          />
         </div>
 
         {/* Digital Readout & AM/PM Toggle - Large & Prominent Buttons */}
@@ -219,7 +263,7 @@ export const ConcentricClockModal = component$<ConcentricClockModalProps>(({
             onClick$={() => (state.activeUnit = 'minute')}
             class={`px-5 py-3 rounded-2xl border-2 transition-all cursor-pointer text-center ${
               state.activeUnit === 'minute'
-                ? 'bg-amber-500 text-white border-amber-600 shadow-md ring-2 ring-amber-300'
+                ? 'bg-amber-400 text-amber-950 border-amber-600 shadow-md ring-2 ring-amber-300'
                 : 'bg-amber-50/80 text-amber-900 border-amber-200 hover:bg-amber-100'
             }`}
           >
@@ -246,7 +290,7 @@ export const ConcentricClockModal = component$<ConcentricClockModalProps>(({
               onClick$={() => (state.period = 'PM')}
               class={`px-3.5 py-1.5 text-xs font-black rounded-xl transition-all cursor-pointer ${
                 state.period === 'PM'
-                  ? 'bg-amber-500 text-white shadow-xs ring-1 ring-amber-500'
+                  ? 'bg-amber-400 text-amber-950 shadow-xs ring-1 ring-amber-500'
                   : 'text-amber-800 hover:text-amber-950'
               }`}
             >

@@ -1,4 +1,21 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: honeybudget-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-honeybudget}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_pg_password}
+      POSTGRES_DB: ${POSTGRES_DB:-honeybudget}
+    volumes:
+      - honeybudget_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-honeybudget} -d $${POSTGRES_DB:-honeybudget}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
   honeybudget:
     build:
       context: .
@@ -6,17 +23,25 @@ services:
     image: honeybudget:latest
     container_name: honeybudget
     restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
-      - "${HONEYBUDGET_PORT:-3000}:3000"
+      - "127.0.0.1:${HONEYBUDGET_PORT:-3400}:3000"
     environment:
-      - NODE_ENV=production
-      - PORT=3000
-      - HOST=0.0.0.0
-      - PUBLIC_SUPABASE_URL=${PUBLIC_SUPABASE_URL:-https://wafomlkuziievkcdgwys.supabase.co}
-      - PUBLIC_SUPABASE_ANON_KEY=${PUBLIC_SUPABASE_ANON_KEY:-sb_publishable_FucaTZc7T7joCaULGn_hBg_GJko5uEc}
+      NODE_ENV: production
+      PORT: 3000
+      HOST: 0.0.0.0
+      DATABASE_URL: postgresql://${POSTGRES_USER:-honeybudget}:${POSTGRES_PASSWORD:-change_me_pg_password}@postgres:5432/${POSTGRES_DB:-honeybudget}
+      SEED_USER_EMAIL: ${SEED_USER_EMAIL:-}
+      SEED_USER_PASSWORD: ${SEED_USER_PASSWORD:-}
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/"]
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/health"]
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 5s
+      start_period: 10s
+
+volumes:
+  honeybudget_pgdata:
+    name: honeybudget_pgdata

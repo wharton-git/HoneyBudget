@@ -6,7 +6,7 @@
   "display": "standalone",
   "background_color": "#FFFDF7",
   "theme_color": "#F59E0B",
-  "description": "Gestion de budget et de comptes mignonne synchronisée avec Google Drive",
+  "description": "Gestion de budget et de comptes mignonne hors-ligne et synchronisée",
   "icons": [
     {
       "src": "/favicon.svg",

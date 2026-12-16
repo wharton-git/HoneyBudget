@@ -4,74 +4,97 @@ import { SvgIcon } from '../icons/SvgIcon';
 import { HoneyMascotSvg } from '../illustrations/HoneyMascotSvg';
 
 interface HeaderProps {
-  baseCurrency?: string;
+  isOnline?: boolean;
+  isAuthenticated?: boolean;
+  hasPendingSync?: boolean;
+  isAutoSyncing?: boolean;
 }
 
-export const Header = component$<HeaderProps>(({ baseCurrency = 'EUR' }) => {
-  const { lang, setLang$ } = useI18n();
+export const Header = component$<HeaderProps>(
+  ({ isOnline = true, isAuthenticated = false, hasPendingSync = false, isAutoSyncing = false }) => {
+    const { lang } = useI18n();
 
-  return (
-    <header class="sticky top-0 z-40 bg-amber-50/90 backdrop-blur-md border-b border-amber-200/60 px-4 py-3 transition-colors">
-      <div class="max-w-4xl mx-auto flex items-center justify-between">
-        {/* Brand */}
-        <a href="/" class="flex items-center gap-2.5 group">
-          <div class="w-10 h-10 rounded-2xl bg-amber-100 border border-amber-300/80 flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
-            <HoneyMascotSvg size={32} />
-          </div>
-          <div>
-            <h1 class="text-lg font-black tracking-tight text-amber-950 font-sans">
-              HoneyBudget
-            </h1>
-          </div>
-        </a>
+    const syncLabel = !isOnline
+      ? lang === 'fr'
+        ? 'Hors-ligne'
+        : 'Offline'
+      : isAutoSyncing
+      ? t(lang, 'sync.syncing')
+      : hasPendingSync
+      ? lang === 'fr'
+        ? 'Synchro en attente'
+        : 'Pending sync'
+      : isAuthenticated
+      ? lang === 'fr'
+        ? 'Synchronisé'
+        : 'Synced'
+      : lang === 'fr'
+      ? 'Local'
+      : 'Local';
 
-        {/* Right actions: Base currency, Lang switch, Backup */}
-        <div class="flex items-center gap-2">
-          {/* Base Currency Pill */}
-          <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/80 border border-amber-200 text-xs font-bold text-amber-900 shadow-xs">
-            <SvgIcon name="coin" size={13} class="text-amber-500" />
-            <span>{baseCurrency}</span>
-          </div>
-
-          {/* Language Toggle */}
-          <div class="flex items-center bg-white/80 border border-amber-200 rounded-full p-0.5 shadow-xs">
-            <button
-              type="button"
-              onClick$={() => setLang$('fr')}
-              class={`px-2 py-0.5 text-xs font-bold rounded-full transition-all ${
-                lang === 'fr'
-                  ? 'bg-amber-400 text-amber-950 shadow-xs'
-                  : 'text-amber-800 hover:text-amber-950'
-              }`}
-              title="Français"
-            >
-              FR
-            </button>
-            <button
-              type="button"
-              onClick$={() => setLang$('en')}
-              class={`px-2 py-0.5 text-xs font-bold rounded-full transition-all ${
-                lang === 'en'
-                  ? 'bg-amber-400 text-amber-950 shadow-xs'
-                  : 'text-amber-800 hover:text-amber-950'
-              }`}
-              title="English"
-            >
-              EN
-            </button>
-          </div>
-
-          {/* Cloud Sync Button */}
+    return (
+      <header class="sticky top-0 z-40 bg-amber-50/95 backdrop-blur-md border-b border-amber-200/80 px-4 py-2.5">
+        <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+          {/* Brand */}
           <a
-            href="/settings/#sync"
-            class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold text-xs shadow-xs active:scale-95 transition-all cursor-pointer"
-            title={t(lang, 'sync.title')}
+            href="/"
+            class="flex items-center gap-2.5 group rounded-2xl py-1 pr-2 min-h-11"
           >
-            <SvgIcon name="cloud" size={14} class="stroke-2 text-amber-900" />
-            <span class="hidden md:inline">{t(lang, 'sync.title')}</span>
+            <div
+              aria-hidden="true"
+              class="w-10 h-10 rounded-2xl bg-amber-100 border border-amber-300/80 flex items-center justify-center shadow-xs motion-safe:group-hover:scale-105 transition-transform"
+            >
+              <HoneyMascotSvg size={30} />
+            </div>
+            <span class="text-lg font-extrabold tracking-tight text-amber-950">
+              HoneyBudget
+            </span>
           </a>
+
+          {/* Right actions: Sync Status & Settings */}
+          <div class="flex items-center gap-2">
+            <a
+              href="/settings/#sync"
+              class={`min-h-11 px-3 py-2 rounded-full border text-xs font-bold flex items-center gap-2 transition-colors ${
+                !isOnline
+                  ? 'bg-amber-100 border-amber-400 text-amber-950'
+                  : hasPendingSync
+                  ? 'bg-amber-100 border-amber-400 text-amber-950'
+                  : isAuthenticated
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                  : 'bg-white border-amber-300 text-amber-950 hover:bg-amber-100/60'
+              }`}
+              aria-label={`${t(lang, 'sync.title')} : ${syncLabel}`}
+            >
+              <span
+                aria-hidden="true"
+                class={`w-2 h-2 rounded-full shrink-0 ${
+                  !isOnline
+                    ? 'bg-amber-600'
+                    : isAutoSyncing
+                    ? 'bg-amber-500 animate-pulse'
+                    : hasPendingSync
+                    ? 'bg-amber-600'
+                    : isAuthenticated
+                    ? 'bg-emerald-600'
+                    : 'bg-stone-500'
+                }`}
+              />
+              <SvgIcon name="cloud" size={16} aria-hidden="true" />
+              <span class="hidden sm:inline">{syncLabel}</span>
+            </a>
+
+            <a
+              href="/settings/"
+              aria-label={t(lang, 'nav.settings')}
+              title={t(lang, 'nav.settings')}
+              class="min-h-11 min-w-11 flex items-center justify-center rounded-full bg-white border border-amber-300 text-amber-950 hover:bg-amber-100 transition-colors"
+            >
+              <SvgIcon name="settings" size={18} aria-hidden="true" />
+            </a>
+          </div>
         </div>
-      </div>
-    </header>
-  );
-});
+      </header>
+    );
+  }
+);

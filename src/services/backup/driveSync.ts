@@ -7,6 +7,7 @@ export interface BackupPayload {
   data: {
     accounts: any[];
     categories: any[];
+    budgets?: any[];
     transactions: any[];
     currencies: any[];
     settings: any[];
@@ -19,17 +20,19 @@ export interface BackupPayload {
 export const generateBackupData = async (): Promise<BackupPayload> => {
   const accounts = await db.accounts.toArray();
   const categories = await db.categories.toArray();
+  const budgets = await db.budgets.toArray();
   const transactions = await db.transactions.toArray();
   const currencies = await db.currencies.toArray();
   const settings = await db.settings.toArray();
 
   return {
-    version: 1,
+    version: 2,
     app: 'HoneyBudget',
     exportedAt: new Date().toISOString(),
     data: {
       accounts,
       categories,
+      budgets,
       transactions,
       currencies,
       settings,
@@ -45,19 +48,25 @@ export const restoreBackupData = async (payload: BackupPayload): Promise<boolean
     throw new Error('Format de fichier de sauvegarde invalide.');
   }
 
-  await db.transaction('rw', [db.accounts, db.categories, db.transactions, db.currencies, db.settings], async () => {
-    await db.accounts.clear();
-    await db.categories.clear();
-    await db.transactions.clear();
-    await db.currencies.clear();
-    await db.settings.clear();
+  await db.transaction(
+    'rw',
+    [db.accounts, db.categories, db.budgets, db.transactions, db.currencies, db.settings],
+    async () => {
+      await db.accounts.clear();
+      await db.categories.clear();
+      await db.budgets.clear();
+      await db.transactions.clear();
+      await db.currencies.clear();
+      await db.settings.clear();
 
-    if (payload.data.accounts?.length) await db.accounts.bulkAdd(payload.data.accounts);
-    if (payload.data.categories?.length) await db.categories.bulkAdd(payload.data.categories);
-    if (payload.data.transactions?.length) await db.transactions.bulkAdd(payload.data.transactions);
-    if (payload.data.currencies?.length) await db.currencies.bulkAdd(payload.data.currencies);
-    if (payload.data.settings?.length) await db.settings.bulkAdd(payload.data.settings);
-  });
+      if (payload.data.accounts?.length) await db.accounts.bulkAdd(payload.data.accounts);
+      if (payload.data.categories?.length) await db.categories.bulkAdd(payload.data.categories);
+      if (payload.data.budgets?.length) await db.budgets.bulkAdd(payload.data.budgets);
+      if (payload.data.transactions?.length) await db.transactions.bulkAdd(payload.data.transactions);
+      if (payload.data.currencies?.length) await db.currencies.bulkAdd(payload.data.currencies);
+      if (payload.data.settings?.length) await db.settings.bulkAdd(payload.data.settings);
+    }
+  );
 
   return true;
 };

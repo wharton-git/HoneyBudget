@@ -4,9 +4,10 @@ interface HoneyMascotSvgProps {
   size?: number | string;
   mood?: 'happy' | 'celebrating' | 'saving';
   class?: string;
+  decorative?: boolean;
 }
 
-export const HoneyMascotSvg = component$<HoneyMascotSvgProps>(({ size = 72, class: className = '' }) => {
+export const HoneyMascotSvg = component$<HoneyMascotSvgProps>(({ size = 72, class: className = '', decorative = false }) => {
   const s = typeof size === 'number' ? `${size}px` : size;
 
   return (
@@ -16,7 +17,9 @@ export const HoneyMascotSvg = component$<HoneyMascotSvgProps>(({ size = 72, clas
       width={s}
       height={s}
       class={`inline-block drop-shadow-sm select-none ${className}`}
-      aria-label="HoneyBudget Mascot"
+      role={decorative ? undefined : 'img'}
+      aria-hidden={decorative ? 'true' : undefined}
+      aria-label={decorative ? undefined : 'HoneyBudget Mascot'}
     >
       {/* Soft shadow */}
       <ellipse cx="50" cy="92" rx="28" ry="5" fill="#fde68a" opacity="0.6" />

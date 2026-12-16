@@ -1,0 +1,35 @@
+name: Deploy to valahla
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: valahla-honeybudget
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            set -euo pipefail
+            cd "$HOME/apps/HoneyBudget"
+            git pull --ff-only origin main
+            docker compose up -d --build --remove-orphans
+            for i in $(seq 1 15); do
+              if wget -q -O /dev/null http://127.0.0.1:3400/api/health; then
+                echo "Deployment healthy"
+                exit 0
+              fi
+              sleep 2
+            done
+            echo "Health check failed" >&2
+            exit 1

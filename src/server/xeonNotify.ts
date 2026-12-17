@@ -4,7 +4,7 @@ export async function notifyXeon(
   xeonSub: string,
   title: string,
   body: string,
-  targetUrl = 'https://budgets.honeycloud.online/reports'
+  targetUrl = 'https://budget.honeycloud.online/reports'
 ): Promise<void> {
   const apiKey = process.env.XEON_APP_API_KEY || '';
   if (!apiKey || !xeonSub) return;
@@ -109,7 +109,7 @@ export async function checkAndNotifyBudgets(pool: Pool, userId: string, xeonSub:
       const pct = Math.round(ratio * 100);
       const title = threshold === 100 ? `Budget dépassé : ${b.name}` : `Budget proche du seuil : ${b.name}`;
       const body = `Vous avez consommé ${pct}% du budget « ${b.name} » (${Math.round(spent).toLocaleString('fr-FR')} / ${Math.round(b.amount).toLocaleString('fr-FR')}).`;
-      await notifyXeon(xeonSub, title, body, 'https://budgets.honeycloud.online/reports');
+      await notifyXeon(xeonSub, title, body, 'https://budget.honeycloud.online/reports');
     }
   } catch (err) {
     console.warn('[HoneyBudget] Budget alert check failed:', err);

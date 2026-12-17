@@ -44,7 +44,7 @@ export const onGet: RequestHandler = async ({ request, cookie, url, redirect }) 
     if (cfg.clientSecret) form.set('client_secret', cfg.clientSecret);
     form.set('code_verifier', tx!.verifier);
 
-    const tokenRes = await fetch(`${cfg.baseUrl}/oauth/token`, {
+    const tokenRes = await fetch(`${cfg.internalUrl}/oauth/token`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: form.toString(),
@@ -64,7 +64,8 @@ export const onGet: RequestHandler = async ({ request, cookie, url, redirect }) 
         tokenJson.id_token,
         cfg.baseUrl,
         cfg.clientId,
-        tx!.nonce
+        tx!.nonce,
+        cfg.internalUrl
       );
 
       const localUser = await upsertUserFromXeon(claims.sub, claims.email);

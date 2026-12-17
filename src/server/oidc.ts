@@ -23,10 +23,11 @@ let cachedJwks: { keys: JwkKey[]; fetchedAt: number } | null = null;
 
 export function getXeonConfig() {
   const baseUrl = (process.env.XEON_BASE_URL || 'https://xeon.wharton-aldrick.com').replace(/\/+$/, '');
+  const internalUrl = (process.env.XEON_INTERNAL_URL || baseUrl).replace(/\/+$/, '');
   const clientId = process.env.XEON_CLIENT_ID || '';
   const clientSecret = process.env.XEON_CLIENT_SECRET || '';
   const redirectUri = process.env.XEON_REDIRECT_URI || '';
-  return { baseUrl, clientId, clientSecret, redirectUri };
+  return { baseUrl, internalUrl, clientId, clientSecret, redirectUri };
 }
 
 function getTxSigningKey(): string {
@@ -121,7 +122,8 @@ export async function verifyIdToken(
   idToken: string,
   expectedIssuer: string,
   expectedAudience: string,
-  expectedNonce: string
+  expectedNonce: string,
+  jwksBaseUrl = expectedIssuer
 ): Promise<{ sub: string; email: string; email_verified?: boolean; name?: string; role?: string }> {
   const segments = idToken.split('.');
   if (segments.length !== 3) throw new Error('Malformed id_token');
@@ -129,10 +131,10 @@ export async function verifyIdToken(
   const header = JSON.parse(Buffer.from(headerB64, 'base64url').toString('utf8')) as { alg?: string; kid?: string };
   if (header.alg !== 'RS256') throw new Error('Unsupported id_token algorithm');
 
-  let keys = await fetchJwks(expectedIssuer);
+  let keys = await fetchJwks(jwksBaseUrl);
   let jwk = keys.find((k) => k.kty === 'RSA' && (!header.kid || k.kid === header.kid));
   if (!jwk) {
-    keys = await fetchJwks(expectedIssuer, true);
+    keys = await fetchJwks(jwksBaseUrl, true);
     jwk = keys.find((k) => k.kty === 'RSA' && (!header.kid || k.kid === header.kid));
   }
   if (!jwk) throw new Error('No matching JWKS key found');

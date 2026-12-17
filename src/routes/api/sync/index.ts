@@ -2,6 +2,7 @@ import type { RequestHandler } from '@builder.io/qwik-city';
 import type { PoolClient } from 'pg';
 import { ensureSchema } from '../../../server/db';
 import { getSessionUser } from '../../../server/auth';
+import { checkAndNotifyBudgets } from '../../../server/xeonNotify';
 
 const ALLOWED_TABLES = new Set(['accounts', 'categories', 'budgets', 'transactions']);
 
@@ -343,6 +344,9 @@ export const onPost: RequestHandler = async ({ cookie, request, json }) => {
     }
 
     await client.query('COMMIT');
+    if (transactions.length > 0 || budgets.length > 0) {
+      void checkAndNotifyBudgets(pool, user.id, user.xeon_sub);
+    }
     json(200, {
       ok: true,
       uploaded: {

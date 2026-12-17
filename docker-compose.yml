@@ -35,6 +35,11 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-honeybudget}:${POSTGRES_PASSWORD:-change_me_pg_password}@postgres:5432/${POSTGRES_DB:-honeybudget}
       SEED_USER_EMAIL: ${SEED_USER_EMAIL:-}
       SEED_USER_PASSWORD: ${SEED_USER_PASSWORD:-}
+      XEON_BASE_URL: ${XEON_BASE_URL:-https://xeon.wharton-aldrick.com}
+      XEON_CLIENT_ID: ${XEON_CLIENT_ID:-}
+      XEON_CLIENT_SECRET: ${XEON_CLIENT_SECRET:-}
+      XEON_REDIRECT_URI: ${XEON_REDIRECT_URI:-https://budgets.honeycloud.online/api/auth/oidc/callback}
+      XEON_APP_API_KEY: ${XEON_APP_API_KEY:-}
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/health"]
       interval: 30s

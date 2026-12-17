@@ -18,8 +18,6 @@ import {
 } from '../../services/backup/driveSync';
 import {
   getCurrentUser,
-  signInWithEmail,
-  signUpWithEmail,
   signOutUser,
   subscribeToAuthChanges,
 } from '../../services/api/auth';
@@ -49,9 +47,6 @@ export default component$(() => {
     pendingEncryptedContent: '',
     userId: '',
     userEmail: '',
-    authEmail: '',
-    authPassword: '',
-    authMode: 'signin' as 'signin' | 'signup',
     isAuthLoading: false,
     isSyncing: false,
     lastSyncTime: '',
@@ -184,86 +179,6 @@ export default component$(() => {
     }
     state.statusMessage = translate(state.lang, 'settings.reset_success');
     state.statusType = 'success';
-  });
-
-  const handleSignIn$ = $(async () => {
-    if (!state.authEmail || !state.authPassword) {
-      state.statusMessage = translate(state.lang, 'settings.auth_credentials_required');
-      state.statusType = 'error';
-      return;
-    }
-    state.isAuthLoading = true;
-    state.statusMessage = '';
-    try {
-      const res = await signInWithEmail(state.authEmail, state.authPassword);
-      if (res.user) {
-        state.userId = res.user.id;
-        state.userEmail = res.user.email || '';
-        state.statusMessage = `${translate(state.lang, 'settings.signed_in_as')} ${res.user.email}`;
-        state.statusType = 'success';
-        state.isSyncing = true;
-        try {
-          const syncRes = await syncWithServer();
-          state.lastSyncTime = syncRes.timestamp;
-          state.statusMessage = translate(state.lang, 'settings.login_success');
-          await loadSettings$();
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(
-              new CustomEvent('honey_currency_changed', {
-                detail: { baseCurrency: state.baseCurrency },
-              })
-            );
-          }
-        } catch (syncErr: any) {
-          console.warn('Sync warning:', syncErr);
-        } finally {
-          state.isSyncing = false;
-        }
-      }
-    } catch (e: any) {
-      console.error(e);
-      state.statusMessage = e.message || translate(state.lang, 'settings.login_error');
-      state.statusType = 'error';
-    } finally {
-      state.isAuthLoading = false;
-    }
-  });
-
-  const handleSignUp$ = $(async () => {
-    if (!state.authEmail || !state.authPassword) {
-      state.statusMessage = translate(state.lang, 'settings.auth_credentials_required');
-      state.statusType = 'error';
-      return;
-    }
-    state.isAuthLoading = true;
-    state.statusMessage = '';
-    try {
-      const res = await signUpWithEmail(state.authEmail, state.authPassword);
-      if (res.user) {
-        state.userId = res.user.id;
-        state.userEmail = res.user.email || '';
-        state.statusMessage = translate(state.lang, 'settings.signup_init');
-        state.statusType = 'success';
-        state.isSyncing = true;
-        try {
-          const syncRes = await pushLocalToServer(false);
-          const now = new Date().toISOString();
-          localStorage.setItem('honeybudget_last_sync', now);
-          state.lastSyncTime = now;
-          state.statusMessage = `${translate(state.lang, 'settings.signup_success')} (${syncRes.transactions})`;
-        } catch (syncErr: any) {
-          console.warn('Initial push error:', syncErr);
-        } finally {
-          state.isSyncing = false;
-        }
-      }
-    } catch (e: any) {
-      console.error(e);
-      state.statusMessage = e.message || translate(state.lang, 'settings.signup_error');
-      state.statusType = 'error';
-    } finally {
-      state.isAuthLoading = false;
-    }
   });
 
   const handleSignOut$ = $(async () => {
@@ -667,96 +582,15 @@ export default component$(() => {
             </details>
           </div>
         ) : (
-          <form
-            noValidate
-            preventdefault:submit
-            onSubmit$={state.authMode === 'signin' ? handleSignIn$ : handleSignUp$}
-            class="space-y-3.5 pt-1"
-          >
-            <div class="flex items-center bg-amber-50 p-1 rounded-2xl border border-amber-200 text-xs font-bold">
-              <button
-                type="button"
-                aria-pressed={state.authMode === 'signin'}
-                onClick$={() => (state.authMode = 'signin')}
-                class={`flex-1 min-h-11 py-2 rounded-xl transition-colors cursor-pointer ${
-                  state.authMode === 'signin'
-                    ? 'bg-amber-400 text-amber-950 shadow-xs'
-                    : 'text-[#5C4938] hover:text-amber-950'
-                }`}
-              >
-                {t(lang, 'sync.signin')}
-              </button>
-              <button
-                type="button"
-                aria-pressed={state.authMode === 'signup'}
-                onClick$={() => (state.authMode = 'signup')}
-                class={`flex-1 min-h-11 py-2 rounded-xl transition-colors cursor-pointer ${
-                  state.authMode === 'signup'
-                    ? 'bg-amber-400 text-amber-950 shadow-xs'
-                    : 'text-[#5C4938] hover:text-amber-950'
-                }`}
-              >
-                {t(lang, 'sync.signup')}
-              </button>
-            </div>
-
-            <div class="space-y-3">
-              <div>
-                <label
-                  for="auth-email"
-                  class="block text-xs font-bold text-amber-950 mb-1"
-                >
-                  {t(lang, 'sync.email')}
-                </label>
-                <input
-                  id="auth-email"
-                  type="email"
-                  autocomplete="email"
-                  required
-                  value={state.authEmail}
-                  onInput$={(e: any) => (state.authEmail = e.target.value)}
-                  placeholder="nom@exemple.com"
-                  class="w-full min-h-11 text-base sm:text-sm font-semibold text-[#3B230E] px-3.5 py-2.5 rounded-2xl border border-[#8C735B] bg-white"
-                />
-              </div>
-
-              <div>
-                <label
-                  for="auth-password"
-                  class="block text-xs font-bold text-amber-950 mb-1"
-                >
-                  {t(lang, 'sync.password')}
-                </label>
-                <input
-                  id="auth-password"
-                  type="password"
-                  autocomplete={
-                    state.authMode === 'signin' ? 'current-password' : 'new-password'
-                  }
-                  required
-                  value={state.authPassword}
-                  onInput$={(e: any) => (state.authPassword = e.target.value)}
-                  placeholder={lang === 'fr' ? 'Minimum 6 caractères' : 'Minimum 6 characters'}
-                  class="w-full min-h-11 text-base sm:text-sm font-semibold text-[#3B230E] px-3.5 py-2.5 rounded-2xl border border-[#8C735B] bg-white"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={state.isAuthLoading}
-              class="w-full min-h-11 flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-extrabold text-sm shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+          <div class="pt-1">
+            <a
+              href="/api/auth/oidc/login"
+              class="w-full min-h-11 flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-extrabold text-sm shadow-sm transition-colors"
             >
-              <SvgIcon name="cloud" size={16} />
-              <span>
-                {state.isAuthLoading
-                  ? t(lang, 'common.loading')
-                  : state.authMode === 'signin'
-                  ? t(lang, 'sync.signin')
-                  : t(lang, 'sync.signup')}
-              </span>
-            </button>
-          </form>
+              <SvgIcon name="shield" size={16} />
+              <span>{lang === 'fr' ? 'Se connecter avec Xeon' : 'Sign in with Xeon'}</span>
+            </a>
+          </div>
         )}
       </section>
 

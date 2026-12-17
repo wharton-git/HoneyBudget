@@ -170,9 +170,13 @@ export const ensureSchema = async (): Promise<Pool> => {
         CREATE TABLE IF NOT EXISTS users (
           id UUID PRIMARY KEY,
           email TEXT UNIQUE NOT NULL,
-          password_hash TEXT NOT NULL,
+          password_hash TEXT,
+          xeon_sub TEXT UNIQUE,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS xeon_sub TEXT UNIQUE;
+        ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
 
         CREATE TABLE IF NOT EXISTS sessions (
           token TEXT PRIMARY KEY,
@@ -260,6 +264,15 @@ export const ensureSchema = async (): Promise<Pool> => {
 
         CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
         CREATE INDEX IF NOT EXISTS idx_tx_user_date ON transactions(user_id, date);
+
+        CREATE TABLE IF NOT EXISTS budget_alert_log (
+          user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          budget_client_id INTEGER NOT NULL,
+          period_key TEXT NOT NULL,
+          threshold INTEGER NOT NULL,
+          notified_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          PRIMARY KEY (user_id, budget_client_id, period_key, threshold)
+        );
 
         ALTER TABLE accounts ADD COLUMN IF NOT EXISTS sync_id TEXT;
         ALTER TABLE categories ADD COLUMN IF NOT EXISTS sync_id TEXT;

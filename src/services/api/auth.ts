@@ -1,14 +1,22 @@
 export interface ApiUser {
   id: string;
   email: string;
+  xeon_sub?: string | null;
+  expiresAt?: string;
 }
 
 const CACHED_USER_KEY = 'honeybudget_cached_user';
 const AUTH_EVENT = 'honey_auth_changed';
 
+const isSessionExpired = (user: ApiUser | null): boolean => {
+  if (!user || !user.expiresAt) return true;
+  const expMs = Date.parse(user.expiresAt);
+  return Number.isNaN(expMs) || Date.now() >= expMs;
+};
+
 const setCachedUser = (user: ApiUser | null) => {
   if (typeof window === 'undefined') return;
-  if (user) {
+  if (user && !isSessionExpired(user)) {
     localStorage.setItem(CACHED_USER_KEY, JSON.stringify(user));
   } else {
     localStorage.removeItem(CACHED_USER_KEY);
@@ -20,38 +28,37 @@ export const getCachedUser = (): ApiUser | null => {
   if (typeof window === 'undefined') return null;
   try {
     const raw = localStorage.getItem(CACHED_USER_KEY);
-    return raw ? (JSON.parse(raw) as ApiUser) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as ApiUser;
+    if (isSessionExpired(parsed)) {
+      localStorage.removeItem(CACHED_USER_KEY);
+      return null;
+    }
+    return parsed;
   } catch {
     return null;
   }
 };
 
-export const signUpWithEmail = async (email: string, password: string) => {
-  const res = await fetch('/api/auth/register', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.error || 'Inscription impossible.');
+export const formatOidcError = (code: string, lang: 'fr' | 'en' = 'fr'): string => {
+  switch (code) {
+    case 'account_banned':
+      return lang === 'fr'
+        ? 'Votre compte Xeon est suspendu.'
+        : 'Your Xeon account is suspended.';
+    case 'app_banned':
+      return lang === 'fr'
+        ? 'Votre accès à HoneyBudget a été restreint par un administrateur Xeon.'
+        : 'Your access to HoneyBudget has been restricted by a Xeon administrator.';
+    case 'invalid_state':
+      return lang === 'fr'
+        ? 'Session de connexion expirée. Veuillez réessayer.'
+        : 'Login session expired. Please try again.';
+    default:
+      return lang === 'fr'
+        ? 'Impossible de finaliser la connexion via Xeon.'
+        : 'Unable to complete Xeon login.';
   }
-  setCachedUser(data.user);
-  return data;
-};
-
-export const signInWithEmail = async (email: string, password: string) => {
-  const res = await fetch('/api/auth/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.error || 'Connexion impossible.');
-  }
-  setCachedUser(data.user);
-  return data;
 };
 
 export const signOutUser = async () => {
@@ -73,12 +80,12 @@ export const getCurrentUser = async (): Promise<ApiUser | null> => {
     if (!res.ok) return getCachedUser();
     const data = await res.json();
     const user = (data.user as ApiUser | null) ?? null;
-    if (user) {
+    if (user && !isSessionExpired(user)) {
       localStorage.setItem(CACHED_USER_KEY, JSON.stringify(user));
-    } else {
-      localStorage.removeItem(CACHED_USER_KEY);
+      return user;
     }
-    return user;
+    localStorage.removeItem(CACHED_USER_KEY);
+    return null;
   } catch {
     return getCachedUser();
   }

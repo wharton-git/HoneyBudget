@@ -1,8 +1,11 @@
 import { component$, Slot, useContextProvider, useStore, useVisibleTask$ } from '@builder.io/qwik';
 import { Header } from '../components/layout/Header';
 import { Navbar } from '../components/layout/Navbar';
+import { SvgIcon } from '../components/icons/SvgIcon';
+import { HoneyMascotSvg } from '../components/illustrations/HoneyMascotSvg';
 import { I18nContext, type I18nStore, t } from '../i18n/context';
 import { db, initDatabase } from '../db';
+import { formatOidcError, getCachedUser, getCurrentUser } from '../services/api/auth';
 import type { Language } from '../i18n/types';
 
 export default component$(() => {
@@ -15,10 +18,12 @@ export default component$(() => {
   const state = useStore({
     baseCurrency: 'MGA',
     ready: false,
+    authChecked: false,
     isOnline: true,
     isAuthenticated: false,
     hasPendingSync: false,
     isAutoSyncing: false,
+    oidcError: '',
   });
 
   // Client-side initialization: SW, language, IndexedDB, offline sync
@@ -33,6 +38,27 @@ export default component$(() => {
     state.isOnline = navigator.onLine;
     state.hasPendingSync = localStorage.getItem('honeybudget_pending_sync') === '1';
 
+    const params = new URLSearchParams(window.location.search);
+    const errParam = params.get('oidc_error');
+    const oidcOk = params.get('oidc') === 'ok';
+    if (errParam) {
+      state.oidcError = formatOidcError(errParam, i18nStore.lang);
+      params.delete('oidc_error');
+    }
+    if (oidcOk) {
+      params.delete('oidc');
+    }
+    if (errParam || oidcOk) {
+      const cleanQs = params.toString();
+      const nextUrl = window.location.pathname + (cleanQs ? `?${cleanQs}` : '');
+      window.history.replaceState({}, '', nextUrl);
+    }
+
+    const cachedUser = getCachedUser();
+    if (cachedUser) {
+      state.isAuthenticated = true;
+    }
+
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch((err) => {
         console.warn('Service worker registration failed:', err);
@@ -42,11 +68,15 @@ export default component$(() => {
     await initDatabase();
 
     const runAutoSync = async () => {
-      if (!navigator.onLine) return;
+      if (!navigator.onLine) {
+        state.isAuthenticated = Boolean(getCachedUser());
+        state.authChecked = true;
+        return;
+      }
       try {
-        const { getCurrentUser } = await import('../services/api/auth');
         const user = await getCurrentUser();
         state.isAuthenticated = Boolean(user);
+        state.authChecked = true;
         if (!user) return;
 
         const { hasPendingSync, syncWithServer, pullRemoteFromServer } = await import(
@@ -64,6 +94,7 @@ export default component$(() => {
         }
       } catch (e) {
         console.warn('Auto-sync check:', e);
+        state.authChecked = true;
       } finally {
         state.isAutoSyncing = false;
       }
@@ -136,9 +167,63 @@ export default component$(() => {
         </div>
       )}
       <main id="main-content" tabIndex={-1} class="flex-1 max-w-4xl w-full mx-auto p-4 md:p-6 outline-none">
-        <Slot />
+        {!state.authChecked ? (
+          <div class="min-h-[60vh] flex items-center justify-center text-sm font-semibold text-[#5C4938]">
+            {i18nStore.lang === 'fr' ? 'Vérification de session…' : 'Checking session…'}
+          </div>
+        ) : state.isAuthenticated ? (
+          <Slot />
+        ) : (
+          <section class="max-w-md mx-auto my-8 bg-white rounded-3xl p-6 border border-amber-200/80 shadow-[0_6px_28px_rgba(120,53,15,0.08)] text-center space-y-5">
+            <div class="flex justify-center">
+              <HoneyMascotSvg class="w-16 h-16" />
+            </div>
+            <div class="space-y-1.5">
+              <h1 class="text-xl font-extrabold text-amber-950">HoneyBudget</h1>
+              <p class="text-xs text-[#5C4938] leading-relaxed">
+                {state.isOnline
+                  ? i18nStore.lang === 'fr'
+                    ? 'Connectez-vous avec votre compte Xeon pour accéder à vos budgets et synchroniser vos données.'
+                    : 'Sign in with your Xeon account to access your budgets and sync your data.'
+                  : i18nStore.lang === 'fr'
+                    ? 'Votre session hors ligne est expirée ou absente. Connectez-vous à Internet pour vous authentifier via Xeon.'
+                    : 'Your offline session has expired or is missing. Connect to the Internet to sign in via Xeon.'}
+              </p>
+            </div>
+
+            {state.oidcError && (
+              <div
+                role="alert"
+                class="rounded-2xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-900"
+              >
+                {state.oidcError}
+              </div>
+            )}
+
+            {state.isOnline ? (
+              <a
+                href="/api/auth/oidc/login"
+                class="w-full min-h-11 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-extrabold text-sm shadow-sm transition-colors"
+              >
+                <SvgIcon name="shield" size={16} />
+                <span>
+                  {i18nStore.lang === 'fr' ? 'Se connecter avec Xeon' : 'Sign in with Xeon'}
+                </span>
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick$={() => window.location.reload()}
+                class="w-full min-h-11 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl border border-[#8C735B] bg-white hover:bg-amber-50 text-amber-950 font-bold text-sm transition-colors cursor-pointer"
+              >
+                <SvgIcon name="refresh" size={16} />
+                <span>{i18nStore.lang === 'fr' ? 'Réessayer' : 'Retry'}</span>
+              </button>
+            )}
+          </section>
+        )}
       </main>
-      <Navbar />
+      {state.isAuthenticated && <Navbar />}
     </div>
   );
 });

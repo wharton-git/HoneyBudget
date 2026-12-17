@@ -8,6 +8,8 @@ const SESSION_DAYS = 30;
 export interface SessionUser {
   id: string;
   email: string;
+  xeon_sub: string | null;
+  expiresAt: string;
 }
 
 export const hashPassword = (password: string): string => {
@@ -55,15 +57,22 @@ export const getSessionUser = async (cookie: Cookie): Promise<SessionUser | null
   if (!token) return null;
 
   const pool = await ensureSchema();
-  const res = await pool.query<{ id: string; email: string }>(
-    `SELECT u.id, u.email
+  const res = await pool.query<{ id: string; email: string; xeon_sub: string | null; expires_at: Date }>(
+    `SELECT u.id, u.email, u.xeon_sub, s.expires_at
      FROM sessions s
      JOIN users u ON u.id = s.user_id
      WHERE s.token = $1 AND s.expires_at > NOW()`,
     [token]
   );
 
-  return res.rows[0] ?? null;
+  const row = res.rows[0];
+  if (!row) return null;
+  return {
+    id: row.id,
+    email: row.email,
+    xeon_sub: row.xeon_sub,
+    expiresAt: new Date(row.expires_at).toISOString(),
+  };
 };
 
 export const clearSession = async (cookie: Cookie): Promise<void> => {

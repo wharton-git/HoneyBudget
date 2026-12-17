@@ -10,7 +10,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+      - name: Typecheck & build HoneyBudget
+        run: pnpm install --frozen-lockfile && pnpm build.types && pnpm build:node
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - name: Deploy via SSH
@@ -23,7 +38,9 @@ jobs:
             set -euo pipefail
             cd "$HOME/apps/HoneyBudget"
             git pull --ff-only origin main
-            docker compose up -d --build --remove-orphans
+            docker compose build honeybudget
+            docker rm -f honeybudget 2>/dev/null || true
+            docker compose up -d --no-build --remove-orphans
             for i in $(seq 1 15); do
               if wget -q -O /dev/null http://127.0.0.1:3400/api/health; then
                 echo "Deployment healthy"

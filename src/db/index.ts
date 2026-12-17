@@ -195,6 +195,24 @@ export class HoneyBudgetDatabase extends Dexie {
 
 export const db = new HoneyBudgetDatabase();
 
+export const clearLocalUserData = async () => {
+  if (typeof window === 'undefined') return;
+  (window as any).__hbPulling = true;
+  try {
+    await db.transactions.clear();
+    await db.budgets.clear();
+    await db.accounts.clear();
+    await db.categories.clear();
+    await db.settings.clear();
+    localStorage.removeItem('honeybudget_pending_sync');
+    localStorage.removeItem('honeybudget_deletions');
+    localStorage.removeItem('honeybudget_last_sync');
+    localStorage.removeItem('honeybudget_owner_id');
+  } finally {
+    (window as any).__hbPulling = false;
+  }
+};
+
 /**
  * Initialize database with clean default starter data (no personal user data in seed)
  */

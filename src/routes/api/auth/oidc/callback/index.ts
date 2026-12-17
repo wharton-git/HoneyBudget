@@ -1,8 +1,9 @@
 import type { RequestHandler } from '@builder.io/qwik-city';
-import { createSession } from '../../../../../server/auth';
+import { clearSession, createSession } from '../../../../../server/auth';
 import {
   getXeonConfig,
   readAndClearTxCookie,
+  sanitizeReturnTo,
   upsertUserFromXeon,
   verifyIdToken,
 } from '../../../../../server/oidc';
@@ -34,7 +35,9 @@ export const onGet: RequestHandler = async ({ request, cookie, url, redirect }) 
   const cfg = getXeonConfig();
   const redirectUri = cfg.redirectUri || `${origin}/api/auth/oidc/callback`;
 
-  let redirectTarget = '/?oidc=ok';
+  const safeReturnTo = sanitizeReturnTo(tx!.returnTo);
+  const appendOidcOk = (path: string) => (path.includes('?') ? `${path}&oidc=ok` : `${path}?oidc=ok`);
+  let redirectTarget = appendOidcOk(safeReturnTo);
   try {
     const form = new URLSearchParams();
     form.set('grant_type', 'authorization_code');
@@ -69,6 +72,7 @@ export const onGet: RequestHandler = async ({ request, cookie, url, redirect }) 
       );
 
       const localUser = await upsertUserFromXeon(claims.sub, claims.email);
+      await clearSession(cookie);
       await createSession(localUser.id, cookie, isHttps);
     }
   } catch (err: any) {

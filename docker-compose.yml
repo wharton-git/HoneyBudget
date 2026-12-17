@@ -41,6 +41,7 @@ services:
       XEON_CLIENT_SECRET: ${XEON_CLIENT_SECRET:-}
       XEON_REDIRECT_URI: ${XEON_REDIRECT_URI:-https://budgets.wharton-aldrick.com/api/auth/oidc/callback}
       XEON_APP_API_KEY: ${XEON_APP_API_KEY:-}
+      XEON_SLO_SECRET: ${XEON_SLO_SECRET:-}
     networks:
       - default
       - xeon_shared

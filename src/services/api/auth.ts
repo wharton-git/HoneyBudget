@@ -62,12 +62,26 @@ export const formatOidcError = (code: string, lang: 'fr' | 'en' = 'fr'): string 
 };
 
 export const signOutUser = async () => {
+  let logoutUrl = 'https://xeon.wharton-aldrick.com/oauth/logout';
   try {
-    await fetch('/api/auth/logout', { method: 'POST' });
+    const res = await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+    if (res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { logoutUrl?: string };
+      if (data.logoutUrl) logoutUrl = data.logoutUrl;
+    }
   } catch {
     // Offline signout clears local cached session gracefully
   }
+  try {
+    const { clearLocalUserData } = await import('../../db');
+    await clearLocalUserData();
+  } catch {
+    // ignore indexeddb cleanup errors
+  }
   setCachedUser(null);
+  if (typeof window !== 'undefined' && navigator.onLine) {
+    (window.top || window).location.href = logoutUrl;
+  }
 };
 
 export const getCurrentUser = async (): Promise<ApiUser | null> => {

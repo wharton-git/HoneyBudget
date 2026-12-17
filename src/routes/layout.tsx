@@ -75,22 +75,44 @@ export default component$(() => {
       }
       try {
         const user = await getCurrentUser();
-        state.isAuthenticated = Boolean(user);
+        if (!user) {
+          state.isAuthenticated = false;
+          if (!state.oidcError) {
+            const returnTo = window.location.pathname + window.location.search;
+            window.location.replace(`/api/auth/oidc/login?return_to=${encodeURIComponent(returnTo)}`);
+            return;
+          }
+          state.authChecked = true;
+          return;
+        }
+        state.isAuthenticated = true;
         state.authChecked = true;
-        if (!user) return;
 
         const { hasPendingSync, syncWithServer, pullRemoteFromServer } = await import(
           '../services/api/sync'
         );
-        const txCount = await db.transactions.count();
-        if (hasPendingSync() || txCount === 0) {
+        const { clearLocalUserData } = await import('../db');
+        const prevOwner = localStorage.getItem('honeybudget_owner_id');
+        if (prevOwner && prevOwner !== user.id) {
           state.isAutoSyncing = true;
-          if (txCount === 0) {
-            await pullRemoteFromServer();
-          } else {
-            await syncWithServer();
-          }
+          await clearLocalUserData();
+          localStorage.setItem('honeybudget_owner_id', user.id);
+          await pullRemoteFromServer();
           state.hasPendingSync = hasPendingSync();
+        } else {
+          if (!prevOwner) {
+            localStorage.setItem('honeybudget_owner_id', user.id);
+          }
+          const txCount = await db.transactions.count();
+          if (hasPendingSync() || txCount === 0) {
+            state.isAutoSyncing = true;
+            if (txCount === 0) {
+              await pullRemoteFromServer();
+            } else {
+              await syncWithServer();
+            }
+            state.hasPendingSync = hasPendingSync();
+          }
         }
       } catch (e) {
         console.warn('Auto-sync check:', e);
@@ -202,12 +224,12 @@ export default component$(() => {
 
             {state.isOnline ? (
               <a
-                href="/api/auth/oidc/login"
+                href={`/api/auth/oidc/login?return_to=${encodeURIComponent(typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/')}`}
                 class="w-full min-h-11 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-extrabold text-sm shadow-sm transition-colors"
               >
-                <SvgIcon name="shield" size={16} />
+                <SvgIcon name="refresh" size={16} />
                 <span>
-                  {i18nStore.lang === 'fr' ? 'Se connecter avec Xeon' : 'Sign in with Xeon'}
+                  {i18nStore.lang === 'fr' ? 'Réessayer' : 'Retry'}
                 </span>
               </a>
             ) : (

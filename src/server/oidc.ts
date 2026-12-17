@@ -8,7 +8,16 @@ interface OidcTxPayload {
   state: string;
   nonce: string;
   verifier: string;
+  returnTo?: string;
   exp: number;
+}
+
+export function sanitizeReturnTo(raw?: string | null): string {
+  const val = (raw || '').trim();
+  if (!val.startsWith('/') || val.startsWith('//') || val.startsWith('/api/')) {
+    return '/';
+  }
+  return val;
 }
 
 interface JwkKey {
@@ -61,7 +70,12 @@ function verifyPayload(raw: string): OidcTxPayload | null {
   }
 }
 
-export function createAuthorizeRedirect(cookie: Cookie, isHttps: boolean, origin: string): string {
+export function createAuthorizeRedirect(
+  cookie: Cookie,
+  isHttps: boolean,
+  origin: string,
+  returnTo = '/'
+): string {
   const cfg = getXeonConfig();
   if (!cfg.clientId) {
     throw new Error('oidc_not_configured');
@@ -76,6 +90,7 @@ export function createAuthorizeRedirect(cookie: Cookie, isHttps: boolean, origin
     state,
     nonce,
     verifier,
+    returnTo: sanitizeReturnTo(returnTo),
     exp: Date.now() + 5 * 60 * 1000,
   });
 

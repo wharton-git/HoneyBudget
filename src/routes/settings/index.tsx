@@ -17,6 +17,7 @@ import {
   decryptData,
 } from '../../services/backup/driveSync';
 import {
+  getCachedUser,
   getCurrentUser,
   signOutUser,
   subscribeToAuthChanges,
@@ -78,6 +79,11 @@ export default component$(() => {
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(async ({ cleanup }) => {
     state.lang = lang;
+    const cached = getCachedUser();
+    if (cached) {
+      state.userId = cached.id;
+      state.userEmail = cached.email || '';
+    }
     await loadSettings$();
     await checkAuth$();
 

@@ -10,6 +10,20 @@ const HOST = process.env.HOST ?? "0.0.0.0";
 const { router, notFound, staticFile } = createQwikCity({
   render,
   qwikCityPlan,
+  getOrigin(req) {
+    const protoHeader = req.headers["x-forwarded-proto"];
+    const hostHeader = req.headers["x-forwarded-host"] ?? req.headers.host;
+    if (protoHeader && hostHeader) {
+      const proto = Array.isArray(protoHeader)
+        ? protoHeader[0]
+        : protoHeader.split(",")[0].trim();
+      const host = Array.isArray(hostHeader)
+        ? hostHeader[0]
+        : hostHeader.split(",")[0].trim();
+      return `${proto}://${host}`;
+    }
+    return process.env.ORIGIN ?? null;
+  },
   static: {
     cacheControl: "public, max-age=31536000, immutable",
   },

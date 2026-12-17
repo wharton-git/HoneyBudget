@@ -19,7 +19,7 @@ COPY . .
 RUN pnpm run build:node
 
 # Prune development dependencies to retain only production dependencies
-RUN pnpm prune --prod --ignore-scripts
+RUN pnpm prune --prod --ignore-scripts && mkdir -p /app/seed-data
 
 # Stage 2: Production runtime stage
 FROM node:22-alpine AS runner

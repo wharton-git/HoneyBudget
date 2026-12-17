@@ -10,11 +10,12 @@ export const onGet: RequestHandler = async ({ request, cookie, url, redirect, js
   const proto = isHttps ? 'https' : 'http';
   const origin = `${proto}://${host}`;
 
+  let target = '';
   try {
-    const target = createAuthorizeRedirect(cookie, isHttps, origin);
-    throw redirect(302, target);
+    target = createAuthorizeRedirect(cookie, isHttps, origin);
   } catch (err: any) {
-    if (err?.status === 302) throw err;
     json(500, { error: err?.message || 'OIDC configuration error' });
+    return;
   }
+  throw redirect(302, target);
 };

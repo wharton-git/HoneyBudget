@@ -34,6 +34,7 @@ export const onGet: RequestHandler = async ({ request, cookie, url, redirect }) 
   const cfg = getXeonConfig();
   const redirectUri = cfg.redirectUri || `${origin}/api/auth/oidc/callback`;
 
+  let redirectTarget = '/?oidc=ok';
   try {
     const form = new URLSearchParams();
     form.set('grant_type', 'authorization_code');
@@ -57,23 +58,21 @@ export const onGet: RequestHandler = async ({ request, cookie, url, redirect }) 
     };
 
     if (!tokenRes.ok || !tokenJson.id_token) {
-      failRedirect(tokenJson.error || 'token_exchange_failed');
+      redirectTarget = `/?oidc_error=${encodeURIComponent(tokenJson.error || 'token_exchange_failed')}`;
+    } else {
+      const claims = await verifyIdToken(
+        tokenJson.id_token,
+        cfg.baseUrl,
+        cfg.clientId,
+        tx!.nonce
+      );
+
+      const localUser = await upsertUserFromXeon(claims.sub, claims.email);
+      await createSession(localUser.id, cookie, isHttps);
     }
-
-    const claims = await verifyIdToken(
-      tokenJson.id_token!,
-      cfg.baseUrl,
-      cfg.clientId,
-      tx!.nonce
-    );
-
-    const localUser = await upsertUserFromXeon(claims.sub, claims.email);
-    await createSession(localUser.id, cookie, isHttps);
-
-    throw redirect(302, '/?oidc=ok');
   } catch (err: any) {
-    if (err?.status === 302) throw err;
     console.error('[HoneyBudget] OIDC callback error:', err);
-    failRedirect('oidc_failed');
+    redirectTarget = '/?oidc_error=oidc_failed';
   }
+  throw redirect(302, redirectTarget);
 };
